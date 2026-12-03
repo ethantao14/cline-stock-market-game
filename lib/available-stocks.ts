@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { STOCKS_BY_SECTOR } from "@/data/sectors";
-import type { SimulationYear } from "@/lib/draft-reducer";
+import { SECTORS, STOCKS_BY_SECTOR } from "@/data/sectors";
+import { AVAILABLE_SIMULATION_YEARS, type SimulationYear } from "@/lib/draft-reducer";
+import type { AvailableStocksByYearAndSector } from "@/lib/season";
 import type { Sector, Stock } from "@/lib/types";
 
 const HISTORICAL_DATA_DIR = path.resolve(process.cwd(), "data/historical");
@@ -27,4 +28,13 @@ function hasHistoricalDataForYear(ticker: string, year: SimulationYear): boolean
 
 export function getAvailableStocks(sector: Sector, year: SimulationYear): Stock[] {
   return STOCKS_BY_SECTOR[sector].filter((stock) => hasHistoricalDataForYear(stock.ticker, year));
+}
+
+export function getAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
+  return Object.fromEntries(
+    AVAILABLE_SIMULATION_YEARS.map((year) => [
+      year,
+      Object.fromEntries(SECTORS.map((sector) => [sector, getAvailableStocks(sector, year)])),
+    ]),
+  ) as AvailableStocksByYearAndSector;
 }

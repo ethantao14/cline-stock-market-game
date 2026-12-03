@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async redirects() {
+    return [
+      {
+        source: "/draft",
+        has: [{ type: "query", key: "mode", value: "informed" }],
+        destination: "/draft/informed",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

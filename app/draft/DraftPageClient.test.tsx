@@ -9,7 +9,9 @@ import { AVAILABLE_SIMULATION_YEARS } from "@/lib/draft-reducer";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(""),
+  useSearchParams: () => {
+    throw new Error("DraftPageClient must not call useSearchParams");
+  },
 }));
 
 afterEach(() => {
@@ -26,8 +28,35 @@ function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
 }
 
 describe("DraftPageClient", () => {
+  it.each([
+    { isInformed: true, label: "Informed Draft", intro: /^See all 8 sectors every round/ },
+    { isInformed: false, label: "Blind Draft", intro: /^Every round reveals a new year/ },
+  ])("renders the $label label and intro from the prop", ({ isInformed, label, intro }) => {
+    render(
+      <DraftPageClient
+        isInformed={isInformed}
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+
+    expect(screen.getByText(label, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText(intro, { selector: "p" })).toBeInTheDocument();
+  });
+
+  it.each([true, false])("shows starting prices only when isInformed is true (received %s)", (isInformed) => {
+    render(
+      <DraftPageClient
+        isInformed={isInformed}
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+
+    const prices = screen.queryAllByText(/as of Jan \d{4}/);
+    expect(prices).toHaveLength(isInformed ? SECTORS.length : 0);
+  });
+
   it("renders sector chips as non-interactive labels", () => {
-    const { container } = render(<DraftPageClient availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()} />);
+    const { container } = render(<DraftPageClient isInformed={false} availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()} />);
 
     const chipRow = container.querySelector(".flex.flex-wrap.gap-2");
 

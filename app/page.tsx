@@ -26,7 +26,7 @@ export default function Home() {
           Start the draft
         </Link>
         <Link
-          href="/draft?mode=informed"
+          href="/draft/informed"
           className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-secondary px-8 text-sm font-medium text-secondary-foreground outline-none transition-colors hover:bg-secondary/90 focus-visible:ring-2 focus-visible:ring-ring"
         >
           Start an informed draft
