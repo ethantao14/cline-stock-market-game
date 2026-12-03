@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { PortfolioSummarySidebar } from "@/components/draft/PortfolioSummarySidebar";
 import { SectorDisplay } from "@/components/draft/SectorDisplay";
@@ -297,10 +297,13 @@ function DraftBoard({
   );
 }
 
-function DraftPageContent({ availableStocksByYearAndSector }: { availableStocksByYearAndSector: AvailableStocksByYearAndSector }) {
-  const searchParams = useSearchParams();
-  const isInformed = searchParams.get("mode") === "informed";
-
+function DraftPageContent({
+  availableStocksByYearAndSector,
+  isInformed,
+}: {
+  availableStocksByYearAndSector: AvailableStocksByYearAndSector;
+  isInformed: boolean;
+}) {
   return (
     <main
       className="min-h-screen px-6 py-10 md:px-10 md:py-14"
@@ -328,10 +331,17 @@ function DraftPageContent({ availableStocksByYearAndSector }: { availableStocksB
   );
 }
 
-export function DraftPageClient({ availableStocksByYearAndSector }: { availableStocksByYearAndSector: AvailableStocksByYearAndSector }) {
+export function DraftPageClient({
+  availableStocksByYearAndSector,
+  isInformed,
+}: {
+  availableStocksByYearAndSector: AvailableStocksByYearAndSector;
+  isInformed: boolean;
+}) {
   return (
-    <Suspense fallback={null}>
-      <DraftPageContent availableStocksByYearAndSector={availableStocksByYearAndSector} />
-    </Suspense>
+    <DraftPageContent
+      availableStocksByYearAndSector={availableStocksByYearAndSector}
+      isInformed={isInformed}
+    />
   );
 }

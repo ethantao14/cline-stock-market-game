@@ -5,7 +5,7 @@ import { AVAILABLE_SIMULATION_YEARS } from "@/lib/draft-reducer";
 import fs from "node:fs";
 import path from "node:path";
 
-import { getAvailableStocks } from "./available-stocks";
+import { getAvailableStocks, getAvailableStocksByYearAndSector } from "./available-stocks";
 
 const HISTORICAL_DATA_DIR = path.resolve(process.cwd(), "data/historical");
 
@@ -68,5 +68,19 @@ describe("getAvailableStocks", () => {
     expect(cellSizes.every((size) => size > 0)).toBe(true);
     expect(Math.min(...cellSizes)).toBe(11);
     expect(cellSizes.reduce((sum, size) => sum + size, 0)).toBe(2442);
+  });
+});
+
+describe("getAvailableStocksByYearAndSector", () => {
+  it("includes every simulation year and sector with matching available stocks", () => {
+    const stocks = getAvailableStocksByYearAndSector();
+
+    expect(Object.keys(stocks).sort()).toEqual(AVAILABLE_SIMULATION_YEARS.map(String).sort());
+    for (const year of AVAILABLE_SIMULATION_YEARS) {
+      expect(Object.keys(stocks[year]).sort()).toEqual([...SECTORS].sort());
+      for (const sector of SECTORS) {
+        expect(stocks[year][sector]).toEqual(getAvailableStocks(sector, year));
+      }
+    }
   });
 });

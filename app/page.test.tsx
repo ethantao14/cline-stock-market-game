@@ -43,3 +43,14 @@ describe("Home informed mode note", () => {
     );
   });
 });
+
+describe("Home draft links", () => {
+  it.each([
+    { name: /^Start the draft$/, href: "/draft" },
+    { name: /^Start an informed draft$/, href: "/draft/informed" },
+  ])("links $name to $href", ({ name, href }) => {
+    render(<Home />);
+
+    expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+  });
+});
