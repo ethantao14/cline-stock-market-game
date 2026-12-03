@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 export default function InformedDraftPage() {
   const availableStocksByYearAndSector = getAvailableStocksByYearAndSector();
 
-  return <DraftPageClient isInformed={true} availableStocksByYearAndSector={availableStocksByYearAndSector} />;
+  return <DraftPageClient isInformed availableStocksByYearAndSector={availableStocksByYearAndSector} />;
 }

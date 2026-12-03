@@ -5,7 +5,6 @@ import DraftPage, { metadata } from "./page";
 import { getAvailableStocksByYearAndSector } from "@/lib/available-stocks";
 
 vi.mock("@/lib/available-stocks", () => ({
-  getAvailableStocks: vi.fn(() => []),
   getAvailableStocksByYearAndSector: vi.fn(() => ({})),
 }));
 

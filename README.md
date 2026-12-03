@@ -88,9 +88,9 @@ build.
 ```text
 app/
   page.tsx                    Home page
-  draft/                      Draft page: the server page loads the stocks for
-                              each year and sector, and DraftPageClient.tsx
-                              runs the draft
+  draft/                      Blind draft page; DraftPageClient.tsx runs the
+                              draft for both modes
+  draft/informed/             Informed draft page, which shows starting prices
   results/page.tsx            Results page: reads the saved draft and shows
                               the return, rank, charts, and missed picks
   not-found.tsx               404 page
@@ -102,6 +102,7 @@ components/
 lib/
   draft-reducer.ts            Draft state and actions, round by round
   season.ts                   Draws the season's stocks and round years
+  available-stocks.ts         Stocks with price data for each year and sector
   draft-session.ts            Saved draft format, storage key, and parser
   simulate-core.ts            Portfolio return math on historical prices
   historical-price-window.ts  The 10-year holding window for each pick

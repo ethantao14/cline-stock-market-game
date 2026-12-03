@@ -5,7 +5,6 @@ import nextConfig from "./next.config";
 
 describe("Next.js redirects", () => {
   it("temporarily redirects the legacy informed query to the static route", async () => {
-    expect(nextConfig.redirects, "redirects() must be configured").toBeTypeOf("function");
     if (!nextConfig.redirects) {
       throw new Error("redirects() must be configured");
     }
