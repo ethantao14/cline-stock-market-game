@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
@@ -44,6 +45,9 @@ describe("DraftPageClient", () => {
   });
 
   it.each([true, false])("shows starting prices only when isInformed is true (received %s)", (isInformed) => {
+    // Pin every draw to 2015: some fixture stocks (AMZN) have no January
+    // price in early years, which would randomly hide one of the 8 prices.
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
     render(
       <DraftPageClient
         isInformed={isInformed}
