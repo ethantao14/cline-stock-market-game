@@ -249,39 +249,43 @@ function DraftBoard({
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-              {currentRound && SECTORS.map((sector) => (
-                <SectorDisplay
-                  key={`${currentRound.year}-${sector}-${state.picks.length}`}
-                  sector={sector}
-                  stock={currentRound.stockBySector[sector]}
-                  isLocked={lockedSectors.includes(sector)}
-                  currentYear={currentRound.year}
-                  spentYear={spentYearBySector.get(sector)}
-                  selectedTicker={resolvedSelectedSector === sector ? resolvedSelectedTicker : null}
-                  showStartingPrice={showStartingPrice}
-                  onSelectStock={(ticker) => handleSelectStock(sector, ticker)}
-                />
-              ))}
-            </div>
-
-            <div className="space-y-4 rounded-3xl border border-border/60 bg-muted/60 p-5">
-              <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground">Finalize this pick</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Selected sector: <span className="font-semibold text-foreground">{resolvedSelectedSector ?? "None"}</span>
-                    {" · "}
-                    Selected stock: <span className="font-semibold text-foreground">{resolvedSelectedTicker ?? "None"}</span>
-                  </p>
-                </div>
-                <Button onClick={handleConfirmPick} disabled={!canConfirmPick}>
-                  Confirm Draft Pick
-                </Button>
+          {/* Rendered only after the draw: new content below the banner avoids
+              shifting a half-empty board when the cards arrive. */}
+          {currentRound && (
+            <CardContent className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+                {SECTORS.map((sector) => (
+                  <SectorDisplay
+                    key={`${currentRound.year}-${sector}-${state.picks.length}`}
+                    sector={sector}
+                    stock={currentRound.stockBySector[sector]}
+                    isLocked={lockedSectors.includes(sector)}
+                    currentYear={currentRound.year}
+                    spentYear={spentYearBySector.get(sector)}
+                    selectedTicker={resolvedSelectedSector === sector ? resolvedSelectedTicker : null}
+                    showStartingPrice={showStartingPrice}
+                    onSelectStock={(ticker) => handleSelectStock(sector, ticker)}
+                  />
+                ))}
               </div>
-            </div>
-          </CardContent>
+
+              <div className="space-y-4 rounded-3xl border border-border/60 bg-muted/60 p-5">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">Finalize this pick</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Selected sector: <span className="font-semibold text-foreground">{resolvedSelectedSector ?? "None"}</span>
+                      {" · "}
+                      Selected stock: <span className="font-semibold text-foreground">{resolvedSelectedTicker ?? "None"}</span>
+                    </p>
+                  </div>
+                  <Button onClick={handleConfirmPick} disabled={!canConfirmPick}>
+                    Confirm Draft Pick
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          )}
         </Card>
       </div>
 

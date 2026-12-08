@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { DraftPageClient } from "./DraftPageClient";
 import type { AvailableStocksByYearAndSector } from "@/lib/season";
@@ -31,7 +31,7 @@ function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
 }
 
 describe("DraftPageClient", () => {
-  it("server renders the board with a blank year and disabled draft controls", () => {
+  it("server renders the banner with a blank year and no stock choices", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(
       <DraftPageClient
@@ -39,21 +39,21 @@ describe("DraftPageClient", () => {
         availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
       />,
     );
+    document.body.appendChild(container);
+    onTestFinished(() => container.remove());
     const board = within(container);
 
     expect(container).not.toHaveTextContent("Loading draft board");
     expect(container).not.toHaveTextContent("Generating this round");
-    expect(board.getByText("Round Year")).toHaveTextContent("Round Year");
-    const banner = board.getByText(/^Picking for\s*$/, { selector: "p" });
-    expect(banner.textContent).toMatch(/^Picking for\s*$/);
-    expect(banner).not.toHaveTextContent(/\d{4}/);
-    expect(board.getByText("Drawing this round's year...")).toHaveTextContent("Drawing this round's year...");
+    expect(board.getByText("Round Year")).toBeInTheDocument();
+    expect(board.getByText(/^Picking for\s*$/, { selector: "p" })).toBeInTheDocument();
+    expect(board.getByText(/^Year\s*$/)).toBeInTheDocument();
+    expect(board.getByText("Drawing this round's year...")).toBeInTheDocument();
     expect(board.queryByText(/evaluated using/)).not.toBeInTheDocument();
+    // The cards and the confirm panel only appear after the draw.
     const reset = board.getByRole("button", { name: "Reset Draft" });
-    const confirm = board.getByRole("button", { name: "Confirm Draft Pick" });
     expect(reset).toBeDisabled();
-    expect(confirm).toBeDisabled();
-    expect(board.getAllByRole("button")).toEqual([reset, confirm]);
+    expect(board.getAllByRole("button")).toEqual([reset]);
     expect(board.queryAllByRole("region", { name: / sector$/ })).toHaveLength(0);
   });
 
@@ -89,18 +89,18 @@ describe("DraftPageClient", () => {
     container.innerHTML = renderToString(page);
     document.body.appendChild(container);
     const serverBanner = within(container).queryByText(/^Picking for/, { selector: "p" });
-    const consoleError = vi.spyOn(console, "error");
+    const recoverableErrors: unknown[] = [];
     let root: Root | undefined;
 
     try {
       await act(async () => {
-        root = hydrateRoot(container, page);
+        // React 19 reports hydration mismatches here, not through console.error.
+        root = hydrateRoot(container, page, {
+          onRecoverableError: (error) => recoverableErrors.push(error),
+        });
       });
 
-      const hydrationErrors = consoleError.mock.calls.filter((args) =>
-        args.some((arg: unknown) => /hydrat|server rendered|server HTML|did not match/i.test(String(arg))),
-      );
-      expect(hydrationErrors).toEqual([]);
+      expect(recoverableErrors).toEqual([]);
       const clientBanner = within(container).getByText(
         /^Picking for (199\d|20(0\d|1[0-5]))$/,
         { selector: "p" },
