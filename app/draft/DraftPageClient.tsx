@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PortfolioSummarySidebar } from "@/components/draft/PortfolioSummarySidebar";
 import { SectorDisplay } from "@/components/draft/SectorDisplay";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SECTORS } from "@/data/sectors";
 import { DraftProvider, useDraft } from "@/lib/draft-context";
 import {
@@ -48,6 +48,7 @@ function DraftBoard({
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
 
   const currentRound = getCurrentRoundBoard(state);
+  const year = currentRound?.year;
   const lockedSectors = useMemo(() => getLockedSectors(state), [state]);
   // Each locked sector was spent in a specific round year; keep that around so
   // the locked card can say both what's sitting there now and when you spent it.
@@ -126,7 +127,7 @@ function DraftBoard({
   }
 
   const handleConfirmPick = useCallback(() => {
-    if (!currentRound || !resolvedSelectedSector || !resolvedSelectedTicker) {
+    if (!canConfirmPick || !resolvedSelectedSector || !resolvedSelectedTicker) {
       return;
     }
 
@@ -139,7 +140,7 @@ function DraftBoard({
     window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
     setSelectedSector(null);
     setSelectedTicker(null);
-  }, [currentRound, dispatch, resolvedSelectedSector, resolvedSelectedTicker]);
+  }, [canConfirmPick, dispatch, resolvedSelectedSector, resolvedSelectedTicker]);
 
   useEffect(() => {
     if (!canConfirmPick) {
@@ -174,17 +175,7 @@ function DraftBoard({
     };
   }, [canConfirmPick, handleConfirmPick]);
 
-  if (!currentRound) {
-    return (
-      <Card className="border-border/60 bg-card/85">
-        <CardHeader>
-          <CardTitle>Loading draft board</CardTitle>
-          <CardDescription>Generating this round’s year and sector stock options.</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
+  // Render the layout before the draw so the prerendered banner keeps page load fast.
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-6">
@@ -223,19 +214,23 @@ function DraftBoard({
               <div
                 className={cn(
                   "rounded-[2rem] border p-8 shadow-[0_20px_60px_-40px_rgba(0,0,0,0.45)]",
-                  getYearBadgeStyle(currentRound.year),
+                  year === undefined ? "border-border/60 bg-muted/60" : getYearBadgeStyle(year),
                 )}
               >
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                   <div>
                     <p className="text-sm font-semibold uppercase tracking-[0.35em] opacity-80">Round Year</p>
-                    <p className="mt-4 text-5xl font-bold tracking-tight md:text-6xl">Picking for {currentRound.year}</p>
+                    <p className="mt-4 text-5xl font-bold tracking-tight md:text-6xl">Picking for {year ?? "\u00a0"}</p>
                     <p className="mt-4 text-base text-muted-foreground">
-                      Your picks in this round will be evaluated using {currentRound.year} historical performance.
+                      {year === undefined ? (
+                        <>Drawing this round&apos;s year...</>
+                      ) : (
+                        <>Your picks in this round will be evaluated using {year} historical performance.</>
+                      )}
                     </p>
                   </div>
                   <div className="self-start rounded-full border border-border/60 bg-card/80 px-6 py-3 text-xl font-semibold shadow-sm">
-                    Year {currentRound.year}
+                    Year {year ?? "\u00a0"}
                   </div>
                 </div>
               </div>
@@ -254,39 +249,43 @@ function DraftBoard({
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-              {SECTORS.map((sector) => (
-                <SectorDisplay
-                  key={`${currentRound.year}-${sector}-${state.picks.length}`}
-                  sector={sector}
-                  stock={currentRound.stockBySector[sector]}
-                  isLocked={lockedSectors.includes(sector)}
-                  currentYear={currentRound.year}
-                  spentYear={spentYearBySector.get(sector)}
-                  selectedTicker={resolvedSelectedSector === sector ? resolvedSelectedTicker : null}
-                  showStartingPrice={showStartingPrice}
-                  onSelectStock={(ticker) => handleSelectStock(sector, ticker)}
-                />
-              ))}
-            </div>
-
-            <div className="space-y-4 rounded-3xl border border-border/60 bg-muted/60 p-5">
-              <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground">Finalize this pick</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Selected sector: <span className="font-semibold text-foreground">{resolvedSelectedSector ?? "None"}</span>
-                    {" · "}
-                    Selected stock: <span className="font-semibold text-foreground">{resolvedSelectedTicker ?? "None"}</span>
-                  </p>
-                </div>
-                <Button onClick={handleConfirmPick} disabled={!canConfirmPick}>
-                  Confirm Draft Pick
-                </Button>
+          {/* Rendered only after the draw: new content below the banner avoids
+              shifting a half-empty board when the cards arrive. */}
+          {currentRound && (
+            <CardContent className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+                {SECTORS.map((sector) => (
+                  <SectorDisplay
+                    key={`${currentRound.year}-${sector}-${state.picks.length}`}
+                    sector={sector}
+                    stock={currentRound.stockBySector[sector]}
+                    isLocked={lockedSectors.includes(sector)}
+                    currentYear={currentRound.year}
+                    spentYear={spentYearBySector.get(sector)}
+                    selectedTicker={resolvedSelectedSector === sector ? resolvedSelectedTicker : null}
+                    showStartingPrice={showStartingPrice}
+                    onSelectStock={(ticker) => handleSelectStock(sector, ticker)}
+                  />
+                ))}
               </div>
-            </div>
-          </CardContent>
+
+              <div className="space-y-4 rounded-3xl border border-border/60 bg-muted/60 p-5">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">Finalize this pick</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Selected sector: <span className="font-semibold text-foreground">{resolvedSelectedSector ?? "None"}</span>
+                      {" · "}
+                      Selected stock: <span className="font-semibold text-foreground">{resolvedSelectedTicker ?? "None"}</span>
+                    </p>
+                  </div>
+                  <Button onClick={handleConfirmPick} disabled={!canConfirmPick}>
+                    Confirm Draft Pick
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          )}
         </Card>
       </div>
 

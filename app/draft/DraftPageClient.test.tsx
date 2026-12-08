@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { DraftPageClient } from "./DraftPageClient";
 import type { AvailableStocksByYearAndSector } from "@/lib/season";
@@ -29,6 +31,89 @@ function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
 }
 
 describe("DraftPageClient", () => {
+  it("server renders the banner with a blank year and no stock choices", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <DraftPageClient
+        isInformed
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+    document.body.appendChild(container);
+    onTestFinished(() => container.remove());
+    const board = within(container);
+
+    expect(container).not.toHaveTextContent("Loading draft board");
+    expect(container).not.toHaveTextContent("Generating this round");
+    expect(board.getByText("Round Year")).toBeInTheDocument();
+    expect(board.getByText(/^Picking for\s*$/, { selector: "p" })).toBeInTheDocument();
+    expect(board.getByText(/^Year\s*$/)).toBeInTheDocument();
+    expect(board.getByText("Drawing this round's year...")).toBeInTheDocument();
+    expect(board.queryByText(/evaluated using/)).not.toBeInTheDocument();
+    // The cards and the confirm panel only appear after the draw.
+    const reset = board.getByRole("button", { name: "Reset Draft" });
+    expect(reset).toBeDisabled();
+    expect(board.getAllByRole("button")).toEqual([reset]);
+    expect(board.queryAllByRole("region", { name: / sector$/ })).toHaveLength(0);
+  });
+
+  it("client renders the drawn year, historical performance text, and stock cards", () => {
+    render(
+      <DraftPageClient
+        isInformed
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+
+    const banner = screen.getByText(/^Picking for (199\d|20(0\d|1[0-5]))$/, { selector: "p" });
+    const year = banner.textContent?.match(/\d{4}$/)?.[0];
+    expect(screen.getByText(
+      `Your picks in this round will be evaluated using ${year} historical performance.`,
+    )).toBeInTheDocument();
+    expect(screen.queryByText("Drawing this round's year...")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loading draft board|Generating this round/)).not.toBeInTheDocument();
+    for (const sector of SECTORS) {
+      const card = screen.getByRole("region", { name: `${sector} sector` });
+      expect(within(card).getByRole("button")).toBeEnabled();
+    }
+  });
+
+  it("hydrates the existing banner paragraph and fills in its year without a mismatch", async () => {
+    const page = (
+      <DraftPageClient
+        isInformed
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(page);
+    document.body.appendChild(container);
+    const serverBanner = within(container).queryByText(/^Picking for/, { selector: "p" });
+    const recoverableErrors: unknown[] = [];
+    let root: Root | undefined;
+
+    try {
+      await act(async () => {
+        // React 19 reports hydration mismatches here, not through console.error.
+        root = hydrateRoot(container, page, {
+          onRecoverableError: (error) => recoverableErrors.push(error),
+        });
+      });
+
+      expect(recoverableErrors).toEqual([]);
+      const clientBanner = within(container).getByText(
+        /^Picking for (199\d|20(0\d|1[0-5]))$/,
+        { selector: "p" },
+      );
+      expect(clientBanner).toBe(serverBanner);
+    } finally {
+      await act(async () => {
+        root?.unmount();
+      });
+      container.remove();
+    }
+  });
+
   it.each([
     { isInformed: true, label: "Informed Draft", intro: /^See all 8 sectors every round/ },
     { isInformed: false, label: "Blind Draft", intro: /^Every round reveals a new year/ },
