@@ -44,6 +44,25 @@ describe("Home informed mode note", () => {
   });
 });
 
+describe("Home main landmark", () => {
+  it("has exactly one main landmark containing the page heading and both draft links", () => {
+    render(<Home />);
+
+    const landmarks = screen.getAllByRole("main");
+
+    expect(landmarks).toHaveLength(1);
+    expect(landmarks[0]).toContainElement(
+      screen.getByRole("heading", { level: 1 }),
+    );
+    expect(landmarks[0]).toContainElement(
+      screen.getByRole("link", { name: /^Start the draft$/ }),
+    );
+    expect(landmarks[0]).toContainElement(
+      screen.getByRole("link", { name: /^Start an informed draft$/ }),
+    );
+  });
+});
+
 describe("Home draft links", () => {
   it.each([
     { name: /^Start the draft$/, href: "/draft" },
