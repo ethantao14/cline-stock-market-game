@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <div
+    <main
       className="flex flex-1 flex-col items-center justify-center px-6 py-24 text-center"
       style={{ backgroundImage: "var(--page-bg)" }}
     >
@@ -35,6 +35,6 @@ export default function Home() {
       <p className="mt-3 max-w-md text-xs text-muted-foreground">
         Informed mode shows each stock&apos;s starting price, but the outcome stays hidden until the results.
       </p>
-    </div>
+    </main>
   );
 }
