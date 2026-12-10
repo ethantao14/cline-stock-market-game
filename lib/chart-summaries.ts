@@ -1,12 +1,9 @@
+import { formatSignedPercent } from "./format-percent"
 import type { RankResult } from "./rank"
 import type { PortfolioValuePoint } from "./simulate-core"
 
 function formatIndexValue(value: number): string {
   return value.toFixed(1)
-}
-
-function formatSignedPercent(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
 }
 
 export function describePortfolioSeries(series: PortfolioValuePoint[]): string {
