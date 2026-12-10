@@ -1,9 +1,6 @@
+import { formatSignedPercent } from "@/lib/format-percent"
 import type { RankResult } from "@/lib/rank"
 import { getRankTier } from "@/lib/rank"
-
-function formatSignedPercent(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
-}
 
 export function PercentileRankCard({ rank }: { rank: RankResult | null }) {
   if (!rank) {

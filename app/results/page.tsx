@@ -20,6 +20,7 @@ import {
   simulateWithHistoricalData,
 } from "@/lib/simulate-core"
 import { DRAFT_SESSION_STORAGE_KEY, parseDraftSession } from "@/lib/draft-session"
+import { formatSignedPercent } from "@/lib/format-percent"
 import { getHoldingWindowForPick } from "@/lib/historical-price-window"
 import { computePercentileRank } from "@/lib/rank"
 import { analyzeMissedOpportunities } from "@/lib/missed-opportunity"
@@ -56,10 +57,6 @@ function formatCurrency(value: number): string {
     currency: "USD",
     maximumFractionDigits: 2,
   }).format(value)
-}
-
-function formatSignedPercent(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
 }
 
 function formatCompactPercent(value: number): string {
