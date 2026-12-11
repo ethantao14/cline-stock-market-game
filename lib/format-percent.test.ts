@@ -13,6 +13,8 @@ describe("formatSignedPercent", () => {
     [0.004, "+0.00%"],
     [-0.001, "+0.00%"],
     [-0.004, "+0.00%"],
+    // Just past the cutoff: rounds away from zero, so the minus sign stays.
+    [-0.006, "-0.01%"],
   ])("formats %s as %s", (value, expected) => {
     expect(formatSignedPercent(value)).toBe(expected)
   })
