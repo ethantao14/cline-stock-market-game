@@ -7,7 +7,9 @@ export type HistogramBin = {
 };
 
 function formatBoundary(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(0)}%`;
+  const rounded = value.toFixed(0);
+  if (Number(rounded) === 0) return "+0%";
+  return `${value >= 0 ? "+" : ""}${rounded}%`;
 }
 
 // Divides [min, max] into binCount equal-width buckets and counts how many

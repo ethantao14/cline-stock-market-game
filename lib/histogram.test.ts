@@ -36,6 +36,24 @@ describe("computeHistogramBins", () => {
     expect(nonEmptyBins[0].count).toBe(3);
   });
 
+  it("labels a negative start boundary that rounds to zero as +0%", () => {
+    const bins = computeHistogramBins([-0.4, 9.6], 1);
+
+    expect(bins[0].label).toBe("+0% to +10%");
+  });
+
+  it("labels a negative end boundary that rounds to zero as +0%", () => {
+    const bins = computeHistogramBins([-10.4, -0.4], 1);
+
+    expect(bins[0].label).toBe("-10% to +0%");
+  });
+
+  it("preserves a negative boundary that rounds to -1%", () => {
+    const bins = computeHistogramBins([-0.6, 9.6], 1);
+
+    expect(bins[0].label).toBe("-1% to +10%");
+  });
+
   it("returns an empty array for empty input", () => {
     expect(computeHistogramBins([], 10)).toEqual([]);
   });
