@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { PortfolioSummarySidebar } from "@/components/draft/PortfolioSummarySidebar";
@@ -24,6 +24,9 @@ import { buildSeason, drawRoundYears, type AvailableStocksByYearAndSector } from
 import { cn } from "@/lib/utils";
 import type { Sector } from "@/lib/types";
 
+const INTERACTIVE_SELECTOR =
+  "button, a[href], input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='button']";
+
 const YEAR_BADGE_STYLE_VALUES = [
   "border-violet-200 bg-gradient-to-r from-violet-500/15 via-fuchsia-500/10 to-card text-violet-700 dark:border-violet-500/30 dark:text-violet-300",
   "border-sky-200 bg-gradient-to-r from-sky-500/15 via-cyan-500/10 to-card text-sky-700 dark:border-sky-500/30 dark:text-sky-300",
@@ -46,6 +49,7 @@ function DraftBoard({
   const { state, dispatch } = useDraft();
   const [selectedSector, setSelectedSector] = useState<Sector | null>(null);
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
+  const sectorCardsRef = useRef<HTMLDivElement>(null);
 
   const currentRound = getCurrentRoundBoard(state);
   const year = currentRound?.year;
@@ -153,13 +157,16 @@ function DraftBoard({
       }
 
       const target = event.target;
+      const interactiveElement = target instanceof Element
+        ? target.closest(INTERACTIVE_SELECTOR)
+        : null;
 
+      // Let focused controls handle Enter natively, except the selected stock card
+      // (Chrome focuses it on click), where Enter still confirms.
       if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
+        interactiveElement &&
+        !(interactiveElement.matches("button[aria-pressed='true']") &&
+          sectorCardsRef.current?.contains(interactiveElement))
       ) {
         return;
       }
@@ -253,7 +260,7 @@ function DraftBoard({
               shifting a half-empty board when the cards arrive. */}
           {currentRound && (
             <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+              <div ref={sectorCardsRef} className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
                 {SECTORS.map((sector) => (
                   <SectorDisplay
                     key={`${currentRound.year}-${sector}-${state.picks.length}`}

@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -19,6 +19,117 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe("DraftPageClient Enter-key focus handling", () => {
+  function stockCard(sector: (typeof SECTORS)[number], pressed?: boolean) {
+    return within(screen.getByRole("region", { name: new RegExp(`^${sector} sector(?:,|$)`) }))
+      .getByRole("button", pressed === undefined ? {} : { pressed });
+  }
+
+  function selectPick() {
+    render(
+      <DraftPageClient
+        isInformed
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+    const selected = stockCard(SECTORS[0], false);
+    fireEvent.click(selected);
+    expect(selected).toHaveAttribute("aria-pressed", "true");
+    expect(selected).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Confirm Draft Pick" })).toBeEnabled();
+    return selected;
+  }
+
+  function pressEnter(target: HTMLElement) {
+    expect(target).toHaveFocus();
+    const event = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(target, event);
+    return event;
+  }
+
+  it("confirms when Enter is pressed on the selected stock card", () => {
+    const selected = selectPick();
+    selected.focus();
+
+    const event = pressEnter(selected);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(stockCard(SECTORS[0])).toBeDisabled();
+  });
+
+  it("confirms when Enter is pressed with focus on document.body", () => {
+    const selected = selectPick();
+    selected.focus();
+    selected.blur();
+
+    const event = pressEnter(document.body);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(stockCard(SECTORS[0])).toBeDisabled();
+  });
+
+  it("leaves Enter on an unselected stock card in another sector to native activation", () => {
+    selectPick();
+    const other = stockCard(SECTORS[1], false);
+    other.focus();
+
+    const event = pressEnter(other);
+
+    expect.soft(event.defaultPrevented).toBe(false);
+    expect.soft(stockCard(SECTORS[0])).toBeEnabled();
+    expect.soft(stockCard(SECTORS[1])).toBeEnabled();
+  });
+
+  it("leaves Enter on Reset Draft to native activation without confirming the pick", () => {
+    selectPick();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Draft Pick" }));
+    expect(stockCard(SECTORS[0])).toBeDisabled();
+    const selected = stockCard(SECTORS[1], false);
+    expect(selected).toBeEnabled();
+    fireEvent.click(selected);
+    expect(selected).toHaveAttribute("aria-pressed", "true");
+    const reset = screen.getByRole("button", { name: "Reset Draft" });
+    expect(reset).toBeEnabled();
+    reset.focus();
+
+    const event = pressEnter(reset);
+
+    expect.soft(event.defaultPrevented).toBe(false);
+    expect.soft(stockCard(SECTORS[1])).toBeEnabled();
+  });
+
+  it("leaves Enter on another pressed button to native activation without confirming the pick", () => {
+    selectPick();
+    const theme = document.createElement("button");
+    theme.type = "button";
+    theme.setAttribute("aria-pressed", "true");
+    theme.textContent = "Theme";
+    document.body.appendChild(theme);
+    onTestFinished(() => theme.remove());
+    theme.focus();
+
+    const event = pressEnter(theme);
+
+    expect.soft(event.defaultPrevented).toBe(false);
+    expect.soft(stockCard(SECTORS[0])).toBeEnabled();
+  });
+
+  it("leaves Enter on Confirm Draft Pick to native activation without also confirming", () => {
+    selectPick();
+    const confirm = screen.getByRole("button", { name: "Confirm Draft Pick" });
+    confirm.focus();
+
+    const event = pressEnter(confirm);
+
+    expect.soft(event.defaultPrevented).toBe(false);
+    expect.soft(stockCard(SECTORS[0])).toBeEnabled();
+  });
 });
 
 function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
