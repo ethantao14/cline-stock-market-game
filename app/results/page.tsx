@@ -60,7 +60,9 @@ function formatCurrency(value: number): string {
 }
 
 function formatCompactPercent(value: number): string {
-  return `${value >= 0 ? "+" : ""}${Number(value.toFixed(2)).toString()}%`
+  const rounded = Number(value.toFixed(2))
+  if (rounded === 0) return "+0%"
+  return `${value >= 0 ? "+" : ""}${rounded.toString()}%`
 }
 
 function roundToCents(value: number): number {
