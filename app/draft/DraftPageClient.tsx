@@ -53,6 +53,7 @@ function DraftBoard({
 
   const currentRound = getCurrentRoundBoard(state);
   const year = currentRound?.year;
+  const isNeutralBanner = state.isComplete || year === undefined;
   const lockedSectors = useMemo(() => getLockedSectors(state), [state]);
   // Each locked sector was spent in a specific round year; keep that around so
   // the locked card can say both what's sitting there now and when you spent it.
@@ -221,24 +222,30 @@ function DraftBoard({
               <div
                 className={cn(
                   "rounded-[2rem] border p-8 shadow-[0_20px_60px_-40px_rgba(0,0,0,0.45)]",
-                  year === undefined ? "border-border/60 bg-muted/60" : getYearBadgeStyle(year),
+                  isNeutralBanner ? "border-border/60 bg-muted/60" : getYearBadgeStyle(year),
                 )}
               >
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                   <div>
                     <p className="text-sm font-semibold uppercase tracking-[0.35em] opacity-80">Round Year</p>
-                    <p className="mt-4 text-5xl font-bold tracking-tight md:text-6xl">Picking for {year ?? "\u00a0"}</p>
+                    <p className="mt-4 text-5xl font-bold tracking-tight md:text-6xl">
+                      {state.isComplete ? "Draft complete" : <>Picking for {year ?? "\u00a0"}</>}
+                    </p>
                     <p className="mt-4 text-base text-muted-foreground">
-                      {year === undefined ? (
+                      {state.isComplete ? (
+                        "Loading your results..."
+                      ) : year === undefined ? (
                         <>Drawing this round&apos;s year...</>
                       ) : (
                         <>Your picks in this round will be evaluated using {year} historical performance.</>
                       )}
                     </p>
                   </div>
-                  <div className="self-start rounded-full border border-border/60 bg-card/80 px-6 py-3 text-xl font-semibold shadow-sm">
-                    Year {year ?? "\u00a0"}
-                  </div>
+                  {!state.isComplete && (
+                    <div className="self-start rounded-full border border-border/60 bg-card/80 px-6 py-3 text-xl font-semibold shadow-sm">
+                      Year {year ?? "\u00a0"}
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -9,8 +9,10 @@ import type { AvailableStocksByYearAndSector } from "@/lib/season";
 import { SECTORS, STOCKS_BY_SECTOR } from "@/data/sectors";
 import { AVAILABLE_SIMULATION_YEARS } from "@/lib/draft-reducer";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => {
     throw new Error("DraftPageClient must not call useSearchParams");
   },
@@ -18,6 +20,7 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => {
   cleanup();
+  push.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -142,6 +145,41 @@ function makeAvailableStocksByYearAndSector(): AvailableStocksByYearAndSector {
 }
 
 describe("DraftPageClient", () => {
+  it("keeps the year banner through seven picks and shows completion while navigating after eight", async () => {
+    render(
+      <DraftPageClient
+        isInformed
+        availableStocksByYearAndSector={makeAvailableStocksByYearAndSector()}
+      />,
+    );
+
+    for (let round = 0; round < 8; round += 1) {
+      if (round === 7) {
+        const banner = screen.getByText(/^Picking for \d{4}$/, { selector: "p" });
+        const year = banner.textContent?.match(/\d{4}$/)?.[0];
+        expect(screen.getByText(`Year ${year}`, { exact: true })).toBeInTheDocument();
+        expect(push).not.toHaveBeenCalled();
+      }
+
+      const sector = screen.getByRole("region", { name: `${SECTORS[round]} sector` });
+      const stock = within(sector).getByRole("button");
+      expect(stock).toBeEnabled();
+      fireEvent.click(stock);
+      const confirm = screen.getByRole("button", { name: "Confirm Draft Pick" });
+      expect(confirm).toBeEnabled();
+      await act(async () => {
+        fireEvent.click(confirm);
+      });
+    }
+
+    expect.soft(screen.queryByText("Draft complete", { exact: true, selector: "p" })).toBeInTheDocument();
+    expect.soft(screen.queryByText("Loading your results...", { exact: true })).toBeInTheDocument();
+    expect.soft(screen.queryByText(/^Year(?:\s|$)/)).not.toBeInTheDocument();
+    expect.soft(screen.queryByText("Drawing this round's year...", { exact: true })).not.toBeInTheDocument();
+    expect.soft(screen.queryByText(/Picking for/)).not.toBeInTheDocument();
+    expect.soft(push).toHaveBeenCalledWith("/results");
+  });
+
   it("server renders the banner with a blank year and no stock choices", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(
